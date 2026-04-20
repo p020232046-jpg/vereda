@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+  <title>Vereda · Monitoreo ganadero</title>
+  <!-- Tipografía Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <!-- Íconos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f3efe7;
+      color: #2e3b2c;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    
+    /* Contenedor principal responsive */
+    #app {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      background: #fdfbf7;
+      min-height: 100vh;
+      box-shadow: 0 0 30px rgba(0,0,0,0.03);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* SPLASH */
+    .splash-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: linear-gradient(145deg, #e6dfd1 0%, #d4cfbe 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 1000; transition: opacity 0.6s ease; color: #2e4a2b;
+    }
+    .splash-logo {
+      background: rgba(255, 250, 240, 0.5); width: min(140px, 30vw); height: min(140px, 30vw);
+      border-radius: 48px; display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(8px); margin-bottom: 24px;
+      box-shadow: 0 15px 25px -8px rgba(60, 70, 40, 0.15); border: 1px solid #b7aa93;
+    }
+    .splash-logo img { width: 70%; height: 70%; object-fit: contain; }
+    .splash-title { font-size: clamp(2.5rem, 8vw, 3.4rem); font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; color: #2b4a1e; }
+    .splash-sub { font-size: clamp(0.9rem, 3vw, 1rem); opacity: 0.9; font-weight: 500; color: #4a5e3e; }
+
+    /* LOGIN / REGISTRO */
+    .login-container {
+      padding: clamp(1rem, 5vw, 3rem); display: flex; flex-direction: column; 
+      min-height: 100vh; background: #fdfbf7; max-width: 500px; margin: 0 auto;
+    }
+    .login-header { text-align: center; margin-bottom: 2rem; }
+    .login-header i { font-size: clamp(2.5rem, 8vw, 3.5rem); color: #2b5e2b; background: #eaf1e4; padding: 18px; border-radius: 36px; }
+    .login-header h2 { margin-top: 16px; font-weight: 500; color: #34512e; font-size: clamp(1.5rem, 5vw, 2rem); }
+    .auth-options { display: flex; gap: 16px; justify-content: center; margin: 24px 0; }
+    .auth-btn {
+      flex: 1; padding: clamp(12px, 3vw, 14px); border-radius: 40px; font-weight: 600;
+      border: 1.5px solid #a8b99b; background: transparent; color: #2b5e2b;
+      transition: all 0.2s ease; font-size: clamp(0.9rem, 3vw, 1rem);
+    }
+    .auth-btn.active { background: #2b5e2b; color: white; border-color: #1f471f; }
+    .form-card {
+      background: #f9f6ef; border-radius: 32px; padding: clamp(20px, 5vw, 24px);
+      border: 1px solid #e1d6c4; margin-top: 10px;
+      box-shadow: 0 10px 20px -8px rgba(60, 50, 30, 0.08);
+    }
+    .input-group { margin-bottom: 1.4rem; }
+    .input-group label {
+      display: block; font-weight: 500; margin-bottom: 8px; color: #3f5537;
+      font-size: clamp(0.8rem, 2.5vw, 0.9rem); letter-spacing: 0.2px;
+    }
+    .input-group input, .input-group select, textarea {
+      width: 100%; padding: clamp(12px, 3vw, 14px) clamp(14px, 4vw, 18px); 
+      border: 1.8px solid #d4c5ae; border-radius: 30px; font-size: clamp(0.9rem, 3vw, 0.95rem); 
+      background: white; transition: border 0.15s, box-shadow 0.15s;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .input-group input:focus, .input-group select:focus, textarea:focus {
+      border-color: #5f8b4b; outline: none;
+      box-shadow: 0 0 0 4px rgba(95,139,75,0.12), inset 0 1px 3px #fff;
+    }
+    .btn {
+      background: #2b5e2b; color: white; border: none; padding: clamp(14px, 3.5vw, 16px) clamp(18px, 5vw, 22px);
+      border-radius: 50px; font-weight: 600; font-size: clamp(0.9rem, 3vw, 1rem); cursor: pointer;
+      box-shadow: 0 8px 16px rgba(43, 94, 43, 0.12), 0 2px 4px rgba(0,0,0,0.05);
+      border: 1px solid #1f471f; width: 100%; transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .btn:hover { background: #1f4a1f; transform: translateY(-1px); box-shadow: 0 12px 20px rgba(43,94,43,0.15); }
+    .btn-orange {
+      background: #d18e47; color: #1e2e1a; border: 1px solid #b06d2c;
+      box-shadow: 0 8px 16px rgba(209, 142, 71, 0.12);
+    }
+    .btn-orange:hover { background: #bd7a38; }
+    .btn-outline {
+      background: transparent; color: #2b5e2b; box-shadow: none;
+      border: 1.8px solid #a8b99b;
+    }
+    .btn-outline:hover { background: #eaf1e4; }
+    .small-btn {
+      background: #ede5d8; padding: clamp(8px, 2.5vw, 10px) clamp(12px, 4vw, 16px); 
+      border-radius: 40px; font-weight: 500; color: #2d4625; border: 1px solid #c6b59e;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.02); transition: 0.1s; font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+    }
+    .small-btn:hover { background: #e0d6c6; }
+
+    /* HEADER */
+    .app-header {
+      display: flex; align-items: center; justify-content: space-between; 
+      padding: clamp(6px, 2vw, 8px) clamp(14px, 4vw, 18px);
+      background: #1f3f1f; border-bottom: 1px solid #2e4a2e; 
+      position: sticky; top: 0; z-index: 20;
+    }
+    .logo-area { display: flex; align-items: center; gap: clamp(6px, 2vw, 8px); }
+    .logo-icon {
+      background: #e7b45a; width: clamp(36px, 8vw, 40px); height: clamp(36px, 8vw, 40px); 
+      border-radius: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .logo-icon img { width: 90%; height: 90%; object-fit: contain; }
+    .logo-text { font-weight: 700; font-size: clamp(1.2rem, 4vw, 1.4rem); color: #faf3e6; }
+    .coba-logo {
+      display: flex; align-items: center; gap: 6px; background: #efe6d8; 
+      padding: clamp(4px, 2vw, 6px) clamp(10px, 3vw, 14px);
+      border-radius: 40px; font-weight: 600; color: #3b4e2e; border: 1px solid #a79b86;
+      font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+    }
+    .coba-logo img { width: clamp(20px, 5vw, 24px); height: clamp(20px, 5vw, 24px); object-fit: contain; }
+
+    /* LAYOUT PRINCIPAL RESPONSIVE */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    @media (min-width: 768px) {
+      .dashboard-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 20px;
+      }
+      .full-width { grid-column: 1 / -1; }
+    }
+
+    @media (min-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0 24px;
+        padding: 0 20px;
+      }
+      .full-width { grid-column: 1 / -1; }
+      .card-panel { margin: 0 0 20px; }
+      .section-title { padding: 18px 0 8px; }
+    }
+
+    /* CARDS */
+    .dashboard-cards { 
+      display: grid; grid-template-columns: repeat(3, 1fr); 
+      gap: clamp(8px, 2vw, 12px); padding: clamp(12px, 4vw, 16px);
+    }
+    .stat-card {
+      background: #f6f2e9; padding: clamp(12px, 3vw, 18px) 4px; border-radius: 28px; text-align: center;
+      border: 1px solid #d9cfbc; box-shadow: 0 8px 14px rgba(96, 84, 64, 0.04);
+      transition: transform 0.1s;
+    }
+    .stat-card i { font-size: clamp(1.5rem, 5vw, 1.8rem); color: #4f7340; margin-bottom: 6px; }
+    .stat-value { font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 700; color: #2b4127; }
+    .stat-label { font-size: clamp(0.6rem, 2vw, 0.7rem); text-transform: uppercase; color: #6f6557; letter-spacing: 0.5px; }
+
+    .section-title {
+      font-size: clamp(1.1rem, 3.5vw, 1.2rem); font-weight: 600; 
+      padding: clamp(14px, 4vw, 18px) 18px 8px; color: #2a4a22;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-panel {
+      background: #f9f6ef; margin: 0 16px 20px; padding: clamp(16px, 4vw, 20px) clamp(14px, 4vw, 18px); 
+      border-radius: 32px; border: 1px solid #e1d6c4; 
+      box-shadow: 0 10px 20px -8px rgba(106, 90, 66, 0.06);
+    }
+
+    /* Lista de animales */
+    .animal-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: clamp(10px, 3vw, 14px) 0; border-bottom: 1px solid #e0d2be;
+      flex-wrap: wrap; gap: 8px;
+    }
+    .animal-status {
+      font-size: clamp(0.7rem, 2vw, 0.75rem); padding: clamp(4px, 1.5vw, 6px) clamp(10px, 3vw, 14px); 
+      border-radius: 30px; background: #eef3e8; font-weight: 500;
+    }
+    .status-enfermo { background: #f8e1d4; color: #a1451e; }
+    .status-observado { background: #fcf0d9; color: #9e7e3f; }
+    .status-prenhez { background: #d9e8cf; color: #2e6b2e; }
+    
+    .alert-item {
+      background: #fff7ec; padding: clamp(12px, 3vw, 14px) clamp(14px, 4vw, 18px); 
+      border-radius: 24px; margin-bottom: 10px; border-left: 6px solid #d18e47; 
+      box-shadow: 0 4px 8px rgba(0,0,0,0.02); font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+    }
+    .note-item {
+      background: #f6efe2; padding: clamp(10px, 2.5vw, 12px) clamp(12px, 3.5vw, 16px); 
+      border-radius: 24px; margin-bottom: 8px; border: 1px solid #ddd0bc;
+      font-size: clamp(0.85rem, 2.5vw, 0.95rem);
+    }
+
+    .hidden { display: none !important; }
+    .flex-row { display: flex; gap: clamp(8px, 2vw, 12px); flex-wrap: wrap; }
+    .offline-bar { 
+      background: #b0a088; color: #1e2e1a; text-align: center; 
+      padding: clamp(4px, 1.5vw, 6px); font-size: clamp(0.75rem, 2vw, 0.8rem);
+    }
+
+    /* Modales */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.3); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #fefcf8; width: 100%; max-width: min(450px, 95vw); 
+      border-radius: clamp(32px, 5vw, 40px); padding: clamp(20px, 5vw, 28px) clamp(18px, 4vw, 22px);
+      box-shadow: 0 30px 50px rgba(40, 30, 10, 0.2);
+      border: 1px solid #d4c4ad; max-height: 85vh; overflow-y: auto;
+    }
+    .modal-icon { font-size: clamp(2.5rem, 8vw, 3rem); color: #d18e47; text-align: center; }
+    .modal-title { 
+      font-size: clamp(1.4rem, 5vw, 1.7rem); font-weight: 700; color: #1f3f1f; 
+      text-align: center; margin-bottom: 8px;
+    }
+    .modal-details { 
+      background: #f6efe2; border-radius: 28px; padding: clamp(16px, 4vw, 20px); 
+      margin: 18px 0; font-size: clamp(0.9rem, 2.5vw, 1rem);
+    }
+
+    /* Mejoras responsive para textos */
+    .welcome-msg { font-size: clamp(0.9rem, 3vw, 1rem); }
+    .role-badge { font-size: clamp(0.7rem, 2.5vw, 0.8rem); padding: 4px 12px; }
+    .logout-btn { font-size: clamp(1.1rem, 3.5vw, 1.3rem); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- SPLASH -->
+  <div id="splashScreen" class="splash-screen">
+    <div class="splash-logo"><img src="logovereda.png" alt="Vereda" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"><i class="fas fa-leaf" style="display:none; font-size:5rem; color:#2b5e2b;"></i></div>
+    <div class="splash-title">Vereda</div>
+    <div class="splash-sub">Cargando sistema…</div>
+  </div>
+
+  <!-- LOGIN/REGISTRO -->
+  <div id="loginScreen" class="login-container hidden">
+    <div class="login-header"><i class="fas fa-tractor"></i><h2>Vereda</h2></div>
+    <div class="auth-options">
+      <button class="auth-btn active" id="showLoginBtn">Iniciar sesión</button>
+      <button class="auth-btn" id="showRegisterBtn">Registrarse</button>
+    </div>
+    <div id="loginForm" class="form-card">
+      <div class="input-group"><label>Usuario</label><input type="text" id="loginUser" placeholder="Ej. ganadero01"></div>
+      <div class="input-group"><label>Contraseña</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+      <button class="btn" id="loginSubmitBtn">Ingresar</button>
+    </div>
+    <div id="registerForm" class="form-card hidden">
+      <div class="input-group"><label>Nombre completo</label><input type="text" id="regName" placeholder="Juan Pérez"></div>
+      <div class="input-group"><label>Correo electrónico</label><input type="email" id="regEmail" placeholder="juan@campo.com"></div>
+      <div class="input-group"><label>Rol</label>
+        <select id="regRole"><option value="Productor">Productor</option><option value="Veterinario">Veterinario</option><option value="Trabajador">Trabajador</option></select>
+      </div>
+      <div class="input-group"><label>Contraseña</label><input type="password" id="regPass" placeholder="Crear contraseña"></div>
+      <button class="btn btn-orange" id="registerSubmitBtn">Registrarse</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="mainDashboard" class="hidden">
+    <header class="app-header">
+      <div class="logo-area"><div class="logo-icon"><img src="logovereda.png" alt="Vereda"></div><span class="logo-text">Vereda</span></div>
+      <div class="coba-logo"><img src="logocobaej.png" alt="COBAEJ"><span>COBAEJ</span></div>
+    </header>
+    <div class="welcome-tag" style="padding:12px 18px; display:flex; justify-content:space-between;">
+      <span class="welcome-msg" id="welcomeMessage">Bienvenido</span>
+      <div style="display:flex; gap:10px;"><span class="role-badge" id="roleBadge">Productor</span><button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i></button></div>
+    </div>
+    <div id="offlineIndicator" class="offline-bar hidden">📡 Sin conexión (modo local)</div>
+
+    <div class="dashboard-cards">
+      <div class="stat-card"><i class="fas fa-cow"></i><div class="stat-value" id="totalAnimales">0</div><div class="stat-label">Animales</div></div>
+      <div class="stat-card"><i class="fas fa-exclamation-triangle"></i><div class="stat-value" id="enRiesgo">0</div><div class="stat-label">En riesgo</div></div>
+      <div class="stat-card"><i class="fas fa-chart-line"></i><div class="stat-value" id="actividadPromedio">-</div><div class="stat-label">Actividad</div></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Columna 1 -->
+      <div class="grid-col">
+        <!-- REGISTRO ANIMAL -->
+        <div class="section-title"><i class="fas fa-plus-circle"></i> Registrar animal</div>
+        <div class="card-panel">
+          <div class="flex-row"><input type="text" id="animalNombre" placeholder="ID / Nombre" style="flex:2;"><input type="number" id="animalEdad" placeholder="Edad (meses)" style="flex:1;"></div>
+          <select id="animalEstado" style="width:100%; margin:14px 0;">
+            <option value="normal">Normal</option><option value="observado">Observado</option><option value="enfermo">Enfermo</option><option value="prenhez">Preñez</option>
+          </select>
+          <div id="mesesGestacionGroup" class="input-group hidden">
+            <label><i class="fas fa-calendar-alt"></i> Meses de gestación</label>
+            <input type="number" id="mesesGestacion" placeholder="Ej. 5" min="1" max="9">
+          </div>
+          <button class="btn" id="addAnimalBtn"><i class="fas fa-save"></i> Agregar animal</button>
+        </div>
+
+        <!-- MONITOREO BEACON -->
+        <div class="section-title"><i class="fas fa-satellite-dish"></i> Monitoreo Beacon</div>
+        <div class="card-panel">
+          <div style="display:flex; justify-content:space-between; margin-bottom:18px;">
+            <span><i class="fas fa-microchip"></i> Estado: <strong id="beaconStatus">No configurado</strong></span>
+            <button class="small-btn" id="configBeaconBtn"><i class="fas fa-cog"></i> Configurar Beacon</button>
+          </div>
+          <button class="btn-outline btn" id="actualizarDatosBtn" style="width:100%;"><i class="fas fa-rotate"></i> Actualizar datos</button>
+        </div>
+      </div>
+
+      <!-- Columna 2 -->
+      <div class="grid-col">
+        <!-- LISTA ANIMALES -->
+        <div class="section-title"><i class="fas fa-list-ul"></i> Ganado registrado</div>
+        <div class="card-panel" id="animalListContainer" style="max-height:400px; overflow-y:auto;"></div>
+      </div>
+
+      <!-- Columna 3 -->
+      <div class="grid-col">
+        <!-- ALERTAS -->
+        <div class="section-title"><i class="fas fa-bell"></i> Alertas inteligentes</div>
+        <div class="card-panel" id="alertasContainer" style="max-height:250px; overflow-y:auto;"></div>
+
+        <!-- NOTAS -->
+        <div class="section-title"><i class="fas fa-pencil"></i> Notas</div>
+        <div class="card-panel">
+          <textarea id="notaInput" rows="2" placeholder="Escribe una nota..."></textarea>
+          <button class="btn" id="guardarNotaBtn" style="margin-top:16px;">Guardar nota</button>
+          <div id="notasLista" style="margin-top:16px; max-height:150px; overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Full width sections -->
+      <div class="full-width">
+        <!-- HISTORIAL -->
+        <div class="section-title"><i class="fas fa-history"></i> Historial individual</div>
+        <div class="card-panel">
+          <select id="selectorAnimalHistorial" style="width:100%; margin-bottom:16px;"><option value="">Selecciona un animal</option></select>
+          <div id="historialDetalle" style="background:#f6f3ec; border-radius:24px; padding:16px;"><i class="fas fa-info-circle"></i> Selecciona un animal</div>
+        </div>
+      </div>
+
+      <div class="full-width">
+        <!-- REPORTE -->
+        <div class="section-title"><i class="fas fa-file-pdf"></i> Reporte</div>
+        <div class="card-panel">
+          <select id="rangoReporte" style="width:100%;"><option value="3">Últimos 3 días</option><option value="7">Última semana</option><option value="30">Último mes</option></select>
+          <button class="btn btn-orange" id="generarPDFBtn" style="margin-top:18px;"><i class="fas fa-download"></i> Generar PDF</button>
+        </div>
+      </div>
+
+      <div class="full-width">
+        <!-- SIMULAR ALERTA -->
+        <div class="section-title"><i class="fas fa-bell-exclamation"></i> Alerta de sistema</div>
+        <div class="card-panel">
+          <button class="btn btn-orange" id="simularAlertaBtn" style="width:100%;"><i class="fas fa-bell"></i> Simular alerta Beacon</button>
+        </div>
+      </div>
+    </div>
+    <div style="height:30px;"></div>
+  </div>
+
+  <!-- MODALES (mismo contenido) -->
+  <div id="beaconModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="fas fa-microchip"></i></div>
+      <div class="modal-title">Configurar Beacon</div>
+      <div class="input-group"><label>Número de serie</label><input type="text" id="beaconSerial" placeholder="BCN-2024-001"></div>
+      <div class="input-group"><label>Asignar a animal</label><select id="beaconAnimalSelect"></select></div>
+      <p style="margin:12px 0; text-align:center;">— o nuevo animal —</p>
+      <div class="input-group"><label>Crotal</label><input type="text" id="beaconCrotal" placeholder="Crotal oficial"></div>
+      <div class="flex-row"><input type="text" id="beaconAnimalNombre" placeholder="Nombre" style="flex:1;"><input type="number" id="beaconEdad" placeholder="Edad" style="flex:1;"></div>
+      <select id="beaconEstado" style="width:100%; margin:12px 0;">
+        <option value="normal">Normal</option><option value="observado">Observado</option><option value="enfermo">Enfermo</option><option value="prenhez">Preñez</option>
+      </select>
+      <div id="beaconMesesGroup" class="input-group hidden">
+        <label>Meses gestación</label><input type="number" id="beaconMesesGestacion" placeholder="Meses">
+      </div>
+      <div class="input-group"><label>Foto (URL)</label><input type="text" id="beaconFoto" placeholder="ruta/imagen.jpg"></div>
+      <button class="btn btn-orange" id="guardarBeaconBtn">Guardar configuración</button>
+      <button class="btn-outline btn" id="cancelarBeaconBtn" style="margin-top:10px;">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="alertaModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="fas fa-exclamation-triangle"></i></div>
+      <div class="modal-title">¡Alerta Beacon!</div>
+      <div class="modal-details" id="modalAnimalDetails"></div>
+      <button class="btn" id="continuarAlertaBtn">Continuar →</button>
+      <button class="btn-outline btn" id="cerrarModalBtn" style="margin-top:8px;">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="detalleCompletoModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="fas fa-clipboard-list"></i></div>
+      <div class="modal-title">Ficha del animal</div>
+      <div class="modal-details" id="detalleCompletoContent"></div>
+      <button class="btn" id="cerrarDetalleBtn">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+    let currentUser = null;
+    let animales = [];
+    let notas = [];
+    let historialAnimales = {};
+    let beaconConfig = null;
+    let beaconConfigured = false;
+    let offlineMode = false;
+
+    // DOM
+    const splash = document.getElementById('splashScreen');
+    const loginScreen = document.getElementById('loginScreen');
+    const mainDash = document.getElementById('mainDashboard');
+    const welcomeMsg = document.getElementById('welcomeMessage');
+    const roleBadge = document.getElementById('roleBadge');
+    const totalSpan = document.getElementById('totalAnimales');
+    const riesgoSpan = document.getElementById('enRiesgo');
+    const actividadPromSpan = document.getElementById('actividadPromedio');
+    const animalListDiv = document.getElementById('animalListContainer');
+    const alertasDiv = document.getElementById('alertasContainer');
+    const notasListaDiv = document.getElementById('notasLista');
+    const selectorAnimal = document.getElementById('selectorAnimalHistorial');
+    const historialDetalle = document.getElementById('historialDetalle');
+    const beaconStatus = document.getElementById('beaconStatus');
+    const offlineIndicator = document.getElementById('offlineIndicator');
+    const beaconModal = document.getElementById('beaconModal');
+    const alertaModal = document.getElementById('alertaModal');
+    const detalleCompletoModal = document.getElementById('detalleCompletoModal');
+
+    // Mostrar/ocultar meses gestación
+    const estadoSelect = document.getElementById('animalEstado');
+    const mesesGroup = document.getElementById('mesesGestacionGroup');
+    estadoSelect.addEventListener('change', (e) => {
+      mesesGroup.classList.toggle('hidden', e.target.value !== 'prenhez');
+    });
+    const beaconEstado = document.getElementById('beaconEstado');
+    const beaconMesesGroup = document.getElementById('beaconMesesGroup');
+    beaconEstado.addEventListener('change', (e) => {
+      beaconMesesGroup.classList.toggle('hidden', e.target.value !== 'prenhez');
+    });
+
+    function cargarDatos() {
+      animales = [
+        { id: 'v1', nombre: 'Vaca 01', edad: 36, estado: 'normal', actividad: 'normal' },
+        { id: 'v2', nombre: 'Toro 02', edad: 48, estado: 'observado', actividad: 'baja' },
+        { id: 'v3', nombre: 'Novilla 03', edad: 18, estado: 'prenhez', actividad: 'normal', mesesGestacion: 5 },
+        { id: 'v4', nombre: 'Vaca 04', edad: 52, estado: 'normal', actividad: 'alta' },
+      ];
+      historialAnimales = {};
+      animales.forEach(a => { historialAnimales[a.id] = [`${new Date().toLocaleDateString()} - Registro`]; });
+      notas = ['Revisar potrero norte', 'Suplemento mineral mañana'];
+      beaconConfigured = false; beaconConfig = null;
+      beaconStatus.textContent = 'No configurado';
+      renderListaAnimales(); actualizarStats(); generarAlertas(); renderNotas(); actualizarSelectorHistorial(); llenarSelectorBeacon();
+    }
+
+    function llenarSelectorBeacon() {
+      const sel = document.getElementById('beaconAnimalSelect');
+      sel.innerHTML = '<option value="">-- Seleccionar --</option>';
+      animales.forEach(a => { sel.innerHTML += `<option value="${a.id}">${a.nombre} (${a.edad}m)</option>`; });
+    }
+
+    function actualizarStats() {
+      const total = animales.length;
+      const enRiesgo = animales.filter(a => a.estado === 'enfermo' || a.actividad === 'baja').length;
+      totalSpan.textContent = total; riesgoSpan.textContent = enRiesgo;
+      if (animales.length === 0) { actividadPromSpan.textContent = '—'; }
+      else {
+        const actMap = { 'alta': 3, 'normal': 2, 'baja': 1 };
+        let suma = animales.reduce((acc, a) => acc + (actMap[a.actividad] || 2), 0);
+        let nivel = (suma/animales.length) >= 2.5 ? 'Alta' : ((suma/animales.length) >= 1.8 ? 'Normal' : 'Baja');
+        actividadPromSpan.textContent = nivel;
+      }
+    }
+
+    function generarAlertas() {
+      let html = '';
+      animales.forEach(a => {
+        if (a.actividad === 'baja') html += `<div class="alert-item"><i class="fas fa-exclamation-circle"></i> ${a.nombre} actividad baja</div>`;
+        if (a.estado === 'enfermo') html += `<div class="alert-item"><i class="fas fa-thermometer-full"></i> ${a.nombre} estado: enfermo</div>`;
+      });
+      alertasDiv.innerHTML = html || '<p style="color:#6f8264;">✅ Sin alertas activas</p>';
+    }
+
+    function renderListaAnimales() {
+      if (!animales.length) { animalListDiv.innerHTML = '<p>No hay animales.</p>'; return; }
+      let lista = '';
+      animales.forEach(a => {
+        let extra = a.estado === 'prenhez' && a.mesesGestacion ? ` · ${a.mesesGestacion} meses` : '';
+        let clase = a.estado === 'enfermo' ? 'status-enfermo' : (a.estado === 'observado' ? 'status-observado' : (a.estado==='prenhez'?'status-prenhez':''));
+        lista += `<div class="animal-item"><div><span class="animal-name">${a.nombre} (${a.edad}m)</span><span class="animal-status ${clase}">${a.estado}${extra} · ${a.actividad}</span></div></div>`;
+      });
+      animalListDiv.innerHTML = lista;
+    }
+
+    function actualizarSelectorHistorial() {
+      selectorAnimal.innerHTML = '<option value="">Selecciona un animal</option>' + animales.map(a => `<option value="${a.id}">${a.nombre}</option>`).join('');
+    }
+
+    function renderNotas() {
+      notasListaDiv.innerHTML = notas.length ? notas.map(n => `<div class="note-item">📝 ${n}</div>`).join('') : '<p>Sin notas.</p>';
+    }
+
+    function agregarLog(id, msg) {
+      if (!historialAnimales[id]) historialAnimales[id] = [];
+      historialAnimales[id].push(new Date().toLocaleTimeString() + ' - ' + msg);
+    }
+
+    function simularActualizacion() {
+      animales.forEach(a => {
+        const rand = Math.random();
+        let nueva = rand < 0.3 ? 'baja' : (rand < 0.7 ? 'normal' : 'alta');
+        if (nueva !== a.actividad) { a.actividad = nueva; agregarLog(a.id, `Beacon: actividad ${nueva}`); }
+      });
+      renderListaAnimales(); actualizarStats(); generarAlertas();
+    }
+
+    function simularAlertaEmergencia() {
+      if (!animales.length) return alert('No hay animales');
+      const animal = animales[Math.floor(Math.random() * animales.length)];
+      animal.actividad = 'baja'; animal.estado = 'enfermo';
+      agregarLog(animal.id, '⚠️ ALERTA BEACON');
+      renderListaAnimales(); actualizarStats(); generarAlertas();
+      let detalle = `<strong>${animal.nombre}</strong><br>Edad: ${animal.edad} meses<br>Estado: ${animal.estado}<br>Actividad: ${animal.actividad}`;
+      if (animal.mesesGestacion) detalle += `<br>Gestación: ${animal.mesesGestacion} meses`;
+      document.getElementById('modalAnimalDetails').innerHTML = detalle;
+      window.ultimoAnimalAlerta = animal;
+      alertaModal.classList.remove('hidden');
+    }
+
+    // Eventos
+    document.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => { splash.style.opacity='0'; setTimeout(()=>{ splash.classList.add('hidden'); loginScreen.classList.remove('hidden'); },500); },2500);
+      document.getElementById('showLoginBtn').addEventListener('click', ()=>{
+        document.getElementById('loginForm').classList.remove('hidden');
+        document.getElementById('registerForm').classList.add('hidden');
+        document.getElementById('showLoginBtn').classList.add('active');
+        document.getElementById('showRegisterBtn').classList.remove('active');
+      });
+      document.getElementById('showRegisterBtn').addEventListener('click', ()=>{
+        document.getElementById('registerForm').classList.remove('hidden');
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('showRegisterBtn').classList.add('active');
+        document.getElementById('showLoginBtn').classList.remove('active');
+      });
+      document.getElementById('loginSubmitBtn').addEventListener('click', ()=>{
+        const user = document.getElementById('loginUser').value.trim() || 'Usuario';
+        currentUser = { name: user, role: 'Productor' };
+        entrarApp(user);
+      });
+      document.getElementById('registerSubmitBtn').addEventListener('click', ()=>{
+        const name = document.getElementById('regName').value.trim() || 'Nuevo';
+        const role = document.getElementById('regRole').value;
+        currentUser = { name, role };
+        entrarApp(name);
+      });
+      function entrarApp(name) {
+        welcomeMsg.innerHTML = `<i class="far fa-hand-peace"></i> Hola, ${name.split(' ')[0]}`;
+        roleBadge.textContent = currentUser.role;
+        loginScreen.classList.add('hidden'); mainDash.classList.remove('hidden');
+        cargarDatos();
+      }
+      document.getElementById('logoutBtn').addEventListener('click', ()=>{ mainDash.classList.add('hidden'); loginScreen.classList.remove('hidden'); });
+      document.getElementById('addAnimalBtn').addEventListener('click', ()=>{
+        const nombre = document.getElementById('animalNombre').value.trim();
+        const edad = document.getElementById('animalEdad').value;
+        if(!nombre||!edad) return alert('Completa campos');
+        const estado = document.getElementById('animalEstado').value;
+        const nuevo = { id: 'a'+Date.now(), nombre, edad:parseInt(edad), estado, actividad:'normal' };
+        if (estado === 'prenhez') {
+          const meses = document.getElementById('mesesGestacion').value;
+          if (!meses) return alert('Indica meses de gestación');
+          nuevo.mesesGestacion = parseInt(meses);
+        }
+        animales.push(nuevo); historialAnimales[nuevo.id] = [new Date().toLocaleString()+' - Registrado'];
+        renderListaAnimales(); actualizarStats(); generarAlertas(); llenarSelectorBeacon(); actualizarSelectorHistorial();
+        document.getElementById('animalNombre').value=''; document.getElementById('animalEdad').value='';
+        mesesGroup.classList.add('hidden');
+      });
+      document.getElementById('actualizarDatosBtn').addEventListener('click', simularActualizacion);
+      document.getElementById('configBeaconBtn').addEventListener('click', ()=>{ llenarSelectorBeacon(); beaconModal.classList.remove('hidden'); });
+      document.getElementById('cancelarBeaconBtn').addEventListener('click', ()=> beaconModal.classList.add('hidden'));
+      document.getElementById('guardarBeaconBtn').addEventListener('click', ()=>{
+        const serial = document.getElementById('beaconSerial').value.trim();
+        if(!serial) return alert('Número de serie requerido');
+        const animalId = document.getElementById('beaconAnimalSelect').value;
+        let animalAsignado = null;
+        if(animalId) animalAsignado = animales.find(a=>a.id===animalId);
+        else {
+          const nombre = document.getElementById('beaconAnimalNombre').value.trim();
+          const edad = document.getElementById('beaconEdad').value;
+          if(!nombre||!edad) return alert('Completa datos del animal');
+          const estado = document.getElementById('beaconEstado').value;
+          animalAsignado = { id: 'b'+Date.now(), nombre, edad:parseInt(edad), estado, actividad:'normal' };
+          if (estado === 'prenhez') {
+            const meses = document.getElementById('beaconMesesGestacion').value;
+            if (!meses) return alert('Indica meses de gestación');
+            animalAsignado.mesesGestacion = parseInt(meses);
+          }
+          animales.push(animalAsignado);
+          historialAnimales[animalAsignado.id] = [new Date().toLocaleString()+' - Registro vía Beacon'];
+        }
+        beaconConfig = { serial, animalId: animalAsignado.id, crotal: document.getElementById('beaconCrotal').value, foto: document.getElementById('beaconFoto').value };
+        beaconConfigured = true;
+        beaconStatus.innerHTML = '<i class="fas fa-check-circle" style="color:#2b5e2b;"></i> Beacon activo';
+        beaconModal.classList.add('hidden');
+        renderListaAnimales(); actualizarStats(); llenarSelectorBeacon(); actualizarSelectorHistorial();
+      });
+      document.getElementById('simularAlertaBtn').addEventListener('click', simularAlertaEmergencia);
+      document.getElementById('continuarAlertaBtn').addEventListener('click', ()=>{
+        const animal = window.ultimoAnimalAlerta;
+        if(!animal) return;
+        let detalle = `<strong>${animal.nombre}</strong><br>Edad: ${animal.edad} meses<br>Estado: ${animal.estado}<br>Actividad: ${animal.actividad}`;
+        if(animal.mesesGestacion) detalle += `<br>Gestación: ${animal.mesesGestacion} meses`;
+        if(beaconConfig && beaconConfig.animalId === animal.id) detalle += `<br><hr>Crotal: ${beaconConfig.crotal}<br>Beacon: ${beaconConfig.serial}<br>Foto: ${beaconConfig.foto}`;
+        document.getElementById('detalleCompletoContent').innerHTML = detalle;
+        alertaModal.classList.add('hidden'); detalleCompletoModal.classList.remove('hidden');
+      });
+      document.getElementById('cerrarModalBtn').addEventListener('click', ()=> alertaModal.classList.add('hidden'));
+      document.getElementById('cerrarDetalleBtn').addEventListener('click', ()=> detalleCompletoModal.classList.add('hidden'));
+      document.getElementById('guardarNotaBtn').addEventListener('click', ()=>{
+        const nota = document.getElementById('notaInput').value.trim(); if(!nota) return;
+        notas.push(nota); renderNotas(); document.getElementById('notaInput').value='';
+      });
+      selectorAnimal.addEventListener('change', (e)=>{
+        const id = e.target.value;
+        if(!id) { historialDetalle.innerHTML='<i class="fas fa-info-circle"></i> Selecciona un animal'; return; }
+        const animal = animales.find(a=>a.id===id);
+        const logs = historialAnimales[id] || [];
+        historialDetalle.innerHTML = `<strong>${animal.nombre}</strong> · ${animal.estado} · ${animal.actividad}<br>Historial:<br>` + logs.slice(-4).reverse().map(l=>`• ${l}`).join('<br>');
+      });
+      document.getElementById('generarPDFBtn').addEventListener('click', ()=>{
+        const { jsPDF } = window.jspdf; const doc = new jsPDF();
+        const rango = document.getElementById('rangoReporte').value;
+        doc.setFontSize(18); doc.text('Reporte Vereda', 14, 22);
+        doc.setFontSize(11); doc.text(`Rango: últimos ${rango} días`, 14, 32);
+        doc.text(`Total animales: ${animales.length}`, 14, 42);
+        doc.text(`Animales con actividad baja: ${animales.filter(a=>a.actividad==='baja').length}`, 14, 52);
+        let y = 72;
+        doc.text('Lista de animales:', 14, 62);
+        animales.forEach((a,i) => { doc.text(`${i+1}. ${a.nombre} (${a.estado}, act. ${a.actividad})`, 18, y); y+=8; });
+        doc.save('reporte_vereda.pdf');
+      });
+    });
+  })();
+</script>
+</body>
+</html>
